@@ -94,6 +94,7 @@ Preserve these project rules:
 
 ## Latest update
 
+- updated the Event Staffing browser test to expect the dedicated preparation Worker and verify the HiGHS WASM response succeeds; the previous `solveHighsWorker` URL assertion no longer matched the facade architecture
 - implemented separate browser-observable Generic and Event Staffing facades, migrated the Event Staffing solve/repair UI, and added five facade regression tests (428 Vitest tests passing)
 - packaged only solver modules with the MIT license and the pinned HiGHS runtime; the separate Vite consumer build passes and emits module Workers plus a WASM asset
 - release tags now gate on unit, browser, and installed-package tests before publishing the checked artifact and checksum; local installed-package browser execution is blocked by missing Chromium system libraries, and no tag/Release has been published

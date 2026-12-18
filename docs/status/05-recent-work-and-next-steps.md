@@ -2,6 +2,8 @@
 
 ## Most recent completed work
 
+The Event Staffing Playwright Worker assertion now follows the external facade: it expects `eventStaffingWorker`, which prepares the model and loads HiGHS, and verifies a successful WASM response. The old `solveHighsWorker` URL assertion was stale after the facade migration; the test still verifies the resulting schedule.
+
 The external API implementation adds Generic and Event Staffing preparation/solve facades with observable browser jobs, a dedicated staffing preparation Worker, temporary repair selection, and GUI integration. The scoped source package excludes the application and `xlsx`, carries the MIT license, and is checked through an independently installed Vite consumer. The tag Release workflow gates publication on unit, existing Playwright, and package-consumer browser tests, then publishes the tarball and SHA-256 checksum. Local verification passed 428 Vitest tests, the site build, and the packed consumer build; browser execution of the package remains unverified locally because Chromium lacks `libglib-2.0.so.0`. No public Release has been created.
 
 Documentation-only update: aligned `docs/13-external-solver-api.md`, README, and status files with the implemented Generic and Event Staffing facades, observable jobs (`start`, `progress`, `incumbent`, `result`), cancellation, validation errors, and temporary repair. `dist/lib` is a separate minimal source-module package (`.` and `./event-staffing`, only `highs` dependency) for Vite consumers; `npm pack ./dist/lib` produces the Release asset. A pinned public Release URL is documented as an example, **not an available download**. No code, package, workflow, or test files were edited by this documentation update.

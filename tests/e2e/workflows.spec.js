@@ -177,8 +177,8 @@ test('Event Staffing completes a deterministic HiGHS WASM solve in a Worker', as
   const wasmLoaded = page.waitForResponse((response) => /highs.*\.wasm/i.test(response.url()));
   await page.getByRole('button', { name: 'Transform + solve', exact: true }).click();
   const worker = await workerStarted;
-  expect(worker.url()).toContain('solveHighsWorker');
-  await wasmLoaded;
+  expect(worker.url()).toContain('eventStaffingWorker');
+  expect((await wasmLoaded).ok()).toBe(true);
 
   await expect(page.getByRole('tab', { name: 'Results', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const resultsPanel = page.getByRole('tabpanel', { name: 'Results' });
