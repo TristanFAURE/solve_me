@@ -9,7 +9,7 @@ import {
 import { renderSelectedEventEditor } from './selectedEventEditor.js';
 import { renderSupportSections } from './summarySections.js';
 import { createEventId, escapeHtml, normalizeEventOrderIndexes, slugifyLabel } from './utils.js';
-import { validateEventStaffingProject } from './validateEventStaffingProject.js';
+import { validateEventStaffingProject } from '../../core/eventStaffing/validateEventStaffingProject.js';
 import { renderValidationPanel } from '../../components/solutions/validationPanel.js';
 import { prepareStaffingPlan, hasOnlyRepairableValidationErrors } from '../../api/eventStaffingCore.js';
 import { solveStaffingPlan, solveStaffingRepair } from '../../api/eventStaffing.js';
@@ -19,14 +19,13 @@ import { renderSolveStatus, updateSolveStatus } from '../../components/solutions
 import { cancelSolveExecution, createSolveExecutionState, discardSolveExecution, startSolveExecution } from '../../solver/solveExecution.js';
 import { bindPageDraftAutosave, persistPageDraft } from '../../storage/localDrafts.js';
 import { bindWorkflowTabs, isWorkflowTab, renderWorkflowPanel as renderTabPanel, renderWorkflowTabs } from '../../components/common/workflowTabs.js';
-import { getDayGroupPreferenceMap, getDayPreferenceMap, getEffectiveAssignmentPreference, getSlotDayKey, getSlotGroupPreferenceMap, migrateEventStaffingProject, moveSlotDayPreferences, getPreferenceMap, normalizePreferenceState, PREFERENCE_STATES } from './migration.js';
+import { getDayGroupPreferenceMap, getDayPreferenceMap, getEffectiveAssignmentPreference, getSlotDayKey, getSlotGroupPreferenceMap, migrateEventStaffingProject, moveSlotDayPreferences, getPreferenceMap, normalizePreferenceState, PREFERENCE_STATES } from '../../core/eventStaffing/migration.js';
 import { renderFieldLabel } from '../../components/common/fieldHelp.js';
 import { bindJsonCopyButtons, renderJsonBlock } from '../../components/common/jsonBlock.js';
 import { downloadJsonConfiguration, readJsonConfigurationFile, renderJsonConfigurationSetup } from '../../components/common/jsonConfiguration.js';
 import { confirmProjectReplacement } from '../../app/dataSafety.js';
 import { renderShareEditSetup } from '../../components/common/workflowSetup.js';
 import { applyEventStaffingShareEditPreview, exportEventStaffingPersonalWorkbook, exportEventStaffingShareEditWorkbook, previewEventStaffingShareEditWorkbookFile } from './shareEditWorkbook.js';
-import { bindCollaborationAdminPanel, renderCollaborationAdminPanel } from './collaboration/adminPanel.js';
 import { movePreferenceMatrixDay, movePreferenceMatrixPerson, renderPreferenceMatrix, setDayAvailability, setDayGroupPreference, setSlotGroupPreference, setSlotPreference } from './preferenceMatrix.js';
 import { addAssignmentRule, addCooldownRule, renderRuleEditors } from './ruleEditors.js';
 import {
@@ -59,7 +58,7 @@ import {
   getAdministratorOmittableRequirements,
   selectAllRepairCandidates,
   toggleRepairCandidate,
-} from './administratorRepair.js';
+} from '../../core/eventStaffing/administratorRepair.js';
 
 function getGroupTypeLabelMap(domainProject) {
   return new Map(domainProject.groupTypes.map((groupType) => [groupType.id, groupType.label]));
@@ -810,9 +809,8 @@ function renderBody(domainProject, state) {
     selection.groupTypeLabelsById,
   )}
       </div>
-    </section>${renderSupportSections(domainProject, selection.groupTypeLabelsById, editor, { peopleReadOnly: Boolean(state.eventStaffingPage.collaboration?.mode?.enabled && !state.eventStaffingPage.collaboration.mode.userMode) })}`;
+    </section>${renderSupportSections(domainProject, selection.groupTypeLabelsById, editor)}`;
   return `
-    ${renderCollaborationAdminPanel(state)}
     <section class="hero-card event-staffing-hero-card">
       <div>
         <p class="eyebrow">Event staffing planner</p>
@@ -838,12 +836,7 @@ function renderBody(domainProject, state) {
 
 function renderResultActions(state) {
   if (!state.eventStaffingPage.lastSolverResult?.solutions?.length) return '';
-  const collaboration = state.eventStaffingPage.collaboration;
-  const canSavePlanning = collaboration?.mode?.enabled
-    && !collaboration.mode.userMode
-    && collaboration.status === 'verified'
-    && collaboration.admin?.manifest;
-  return `<div class="button-row"><button type="button" class="command-bar-button command-bar-button-primary" data-event-staffing-action="export-solution-workbook">Export selected schedule workbook</button>${canSavePlanning ? '<button type="button" class="command-bar-button command-bar-button-primary" data-collab-admin-action="save-planning">Save planning</button>' : ''}</div>`;
+  return '<div class="button-row"><button type="button" class="command-bar-button command-bar-button-primary" data-event-staffing-action="export-solution-workbook">Export selected schedule workbook</button></div>';
 }
 
 export function parseNonNegativeInteger(value, fallbackValue) {
@@ -1491,7 +1484,6 @@ function bindInteractions(root, state) {
   const domainProject = state.eventStaffingPage.domainProject;
   const browserState = getEventBrowserState(state);
   const selection = selectVisibleEvent(domainProject, browserState);
-  const peopleLocked = Boolean(state.eventStaffingPage.collaboration?.mode?.enabled && !state.eventStaffingPage.collaboration.mode.userMode);
 
   bindWorkflowTabs(root, (tabId) => {
     if (!isWorkflowTab(tabId)) return;
@@ -1522,7 +1514,6 @@ function bindInteractions(root, state) {
     rerender();
   });
   root.querySelector('[data-action="import-event-staffing-json"]')?.addEventListener('change', async (event) => {
-    if (peopleLocked) { state.eventStaffingPage.message = 'Configuration replacement is disabled while collaborative people are authoritative.'; event.target.value = ''; rerender(); return; }
     const file = event.target.files?.[0];
     if (!file) return;
     try {
@@ -1570,7 +1561,6 @@ function bindInteractions(root, state) {
     rerender();
   });
   root.querySelector('[data-action="import-event-staffing-share-edit"]')?.addEventListener('change', async (event) => {
-    if (peopleLocked) { state.eventStaffingPage.message = 'Stakeholder workbook import is disabled in GitHub collaborative mode.'; event.target.value = ''; rerender(); return; }
     const file = event.target.files?.[0];
     if (!file) return;
     state.eventStaffingPage.shareEditImport = { status: 'busy', error: '', preview: null, fileName: file.name };
@@ -1585,7 +1575,6 @@ function bindInteractions(root, state) {
     rerender();
   });
   root.querySelector('[data-action="apply-event-staffing-share-edit"]')?.addEventListener('click', () => {
-    if (peopleLocked) return;
     const preview = state.eventStaffingPage.shareEditImport.preview;
     if (!preview?.canApply || !globalThis.confirm?.('Apply the previewed Event Staffing stakeholder changes?')) return;
     try {
@@ -1603,7 +1592,6 @@ function bindInteractions(root, state) {
     rerender();
   });
   root.querySelector('[name="eventStaffingWorkbookFile"]')?.addEventListener('change', async (event) => {
-    if (peopleLocked) { state.eventStaffingPage.message = 'Configuration workbook import is disabled while collaborative people are authoritative.'; event.target.value = ''; rerender(); return; }
     const file = event.target.files?.[0];
     if (!file) return;
     state.eventStaffingPage.workbookImport = { status: 'busy', error: '', preview: null };
@@ -1617,7 +1605,6 @@ function bindInteractions(root, state) {
     rerender();
   });
   root.querySelector('[data-event-staffing-action="replace-configuration-preview"]')?.addEventListener('click', () => {
-    if (peopleLocked) return;
     const confirmFn = globalThis.confirm;
     const confirmed = typeof confirmFn === 'function' && confirmFn.call(globalThis, 'Replace the full Event Staffing configuration? All current slots, categories, requirements, people, preferences, cooldowns, forced/forbidden assignments, limits, and solved results will be replaced.');
     if (!confirmed) return;
@@ -2633,9 +2620,7 @@ export function renderEventStaffingPage(root, state) {
   state.eventStaffingPage.solveOptions ??= { mode: 'topK', maxSolutions: 10, timeLimitMs: 5000, includeScoreDetails: true, scoreWeights: { equity: 100, preferences: 10, targets: 20 }, diversity: { enabled: true, minimumAssignmentDistance: 2 } };
   state.eventStaffingPage.workbookImport ??= { status: 'idle', error: '', preview: null };
   state.eventStaffingPage.shareEditImport ??= { status: 'idle', error: '', preview: null };
-  if (state.draftsEnabled !== false) {
-    persistPageDraft(state.draftStorage, 'event-staffing', domainProject, state.eventStaffingPage.persistence);
-  }
+  persistPageDraft(state.draftStorage, 'event-staffing', domainProject, state.eventStaffingPage.persistence);
   root.innerHTML = renderPageShell({
     activeRoute: '/event-staffing',
     title: 'Event Staffing',
@@ -2645,9 +2630,6 @@ export function renderEventStaffingPage(root, state) {
   });
 
   bindInteractions(root, state);
-  bindCollaborationAdminPanel(root, state, () => renderEventStaffingPage(root, state));
   bindJsonCopyButtons(root);
-  if (state.draftsEnabled !== false) {
-    bindPageDraftAutosave(root, state.draftStorage, 'event-staffing', () => state.eventStaffingPage.domainProject, state.eventStaffingPage.persistence);
-  }
+  bindPageDraftAutosave(root, state.draftStorage, 'event-staffing', () => state.eventStaffingPage.domainProject, state.eventStaffingPage.persistence);
 }

@@ -6,7 +6,7 @@ import {
   getPreferenceMap,
   migrateEventStaffingProject,
   PREFERENCE_STATES,
-} from '../../pages/eventStaffing/migration.js';
+} from '../eventStaffing/migration.js';
 
 const ANY_GROUP_TYPES = 'ANY';
 

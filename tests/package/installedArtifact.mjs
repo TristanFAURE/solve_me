@@ -26,7 +26,16 @@ async function filesIn(directory) {
 test('packed artifact builds in an independently installed Vite consumer', async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'solver-package-'));
   try {
-    run('npm', ['pack', './dist/lib', '--pack-destination', workspace, '--silent'], root);
+    const packResult = JSON.parse(run('npm', ['pack', './dist/lib', '--pack-destination', workspace, '--json'], root));
+    const pack = Array.isArray(packResult) ? packResult[0] : Object.values(packResult)[0];
+    const packagedFiles = pack.files.map(({ path }) => path);
+    assert.ok(packagedFiles.length > 0, 'npm pack must report packaged files');
+    for (const directory of ['pages', 'components', 'app', 'storage', 'workbooks', 'collaboration']) {
+      assert.ok(!packagedFiles.some((path) => path.split('/').includes(directory)), `tarball must not contain ${directory}: ${packagedFiles.join(', ')}`);
+    }
+    for (const name of ['migration', 'validateEventStaffingProject', 'administratorRepair']) {
+      assert.ok(packagedFiles.includes(`src/core/eventStaffing/${name}.js`), `tarball must contain core event staffing ${name}`);
+    }
     const tarballs = (await readdir(workspace)).filter((name) => name.endsWith('.tgz'));
     assert.equal(tarballs.length, 1, 'npm pack must produce exactly one tarball');
     const consumer = join(workspace, 'consumer');
@@ -38,7 +47,6 @@ test('packed artifact builds in an independently installed Vite consumer', async
     assert.equal(packageJson.exports['./event-staffing'], './src/api/eventStaffing.js');
     assert.deepEqual(packageJson.dependencies, { highs: '1.15.3' });
     assert.match(await readFile(join(installed, 'LICENSE'), 'utf8'), /MIT License/);
-    assert.ok(!(await filesIn(installed)).some((name) => name.includes('/workbooks/') || name.endsWith('/pages/eventStaffing/index.js')));
     run('node', [join(root, 'node_modules/vite/bin/vite.js'), 'build', consumer, '--base', '/planner/', '--outDir', join(consumer, 'dist')], consumer);
     const assets = await filesIn(join(consumer, 'dist'));
     assert.ok(assets.some((asset) => asset.endsWith('.wasm')), `HiGHS WASM must be emitted for the consumer; got ${assets.map((asset) => asset.slice(consumer.length + 1)).join(', ')}`);

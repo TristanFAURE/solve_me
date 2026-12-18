@@ -94,6 +94,8 @@ Preserve these project rules:
 
 ## Latest update
 
+- removed the token-based GitHub Event Staffing collaboration specification, dedicated tests, styles, and deployment path-ignore; independent Share & Edit workbooks and solver workflows remain supported
+- moved Event Staffing computation modules into `src/core/eventStaffing/` and verified that the solver package contains no application directories; 405 unit tests, the site build, and the browser-skipped package consumer test pass locally (Chromium is not installed here)
 - updated the Event Staffing browser test to expect the dedicated preparation Worker and verify the HiGHS WASM response succeeds; the previous `solveHighsWorker` URL assertion no longer matched the facade architecture
 - implemented separate browser-observable Generic and Event Staffing facades, migrated the Event Staffing solve/repair UI, and added five facade regression tests (428 Vitest tests passing)
 - packaged only solver modules with the MIT license and the pinned HiGHS runtime; the separate Vite consumer build passes and emits module Workers plus a WASM asset

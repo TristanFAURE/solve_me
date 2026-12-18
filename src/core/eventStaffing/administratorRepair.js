@@ -7,7 +7,7 @@ import {
   normalizePreferenceState,
   PREFERENCE_STATES,
 } from './migration.js';
-import { createEventStaffingDestinationId } from '../../core/transform/eventStaffingProject.js';
+import { createEventStaffingDestinationId } from '../transform/eventStaffingProject.js';
 
 export const DEFAULT_REPAIR_ASSIGNMENT_PENALTY = -100_000;
 const UNAVAILABILITY_REPAIR_TYPES = new Set([

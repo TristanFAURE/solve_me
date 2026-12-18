@@ -194,6 +194,8 @@ This use case introduces a domain with:
 
 The planner is implemented while retaining event-shaped slot records grouped by date metadata. Its transform compiles repeated assignments, category coverage, preferences, unavailability, count limits, fixed/forbidden assignments, and cooldown exclusions into the generic model.
 
+The token-based GitHub Event Staffing collaboration feature has been removed. Independent shared and personalized Share & Edit workbooks remain available for exchanging stakeholder preferences; the planner and solver do not depend on repository-backed participant sessions.
+
 ## Cross-cutting risks
 
 - normalization currently expands some group relations pairwise and may grow large

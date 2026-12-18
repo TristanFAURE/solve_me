@@ -7,7 +7,7 @@ import {
 } from '../storage/localDrafts.js';
 import { migrateProjectModel } from '../storage/modelVersioning.js';
 import { createSolveExecutionState } from '../solver/solveExecution.js';
-import { migrateEventStaffingProject } from '../pages/eventStaffing/migration.js';
+import { migrateEventStaffingProject } from '../core/eventStaffing/migration.js';
 
 function createGenericPageEditorState() {
   return {
@@ -190,12 +190,8 @@ function resolveStorage(options) {
 }
 
 export function createAppState(options = {}) {
-  const draftsEnabled = options?.draftsEnabled !== false;
-  const draftStorage = draftsEnabled ? resolveStorage(options) : null;
-  const recoverDraft = draftsEnabled
-    ? recoverPageDraft
-    : ({ fallback }) => ({ data: fallback, persistence: { status: 'idle', message: '' } });
-  const generic = recoverDraft({
+  const draftStorage = resolveStorage(options);
+  const generic = recoverPageDraft({
     storage: draftStorage,
     pageId: 'generic',
     fallback: createEmptyProject({ viewHint: VIEW_HINTS.GENERIC }),
@@ -203,21 +199,21 @@ export function createAppState(options = {}) {
     migrate: migrateProjectModel,
     legacyKey: LEGACY_GENERIC_DRAFT_KEY,
   });
-  const school = recoverDraft({
+  const school = recoverPageDraft({
     storage: draftStorage,
     pageId: 'school',
     fallback: createEmptyProject({ viewHint: VIEW_HINTS.SCHOOL, title: 'School scenario' }),
     validate: isProject,
     migrate: migrateProjectModel,
   });
-  const wedding = recoverDraft({
+  const wedding = recoverPageDraft({
     storage: draftStorage,
     pageId: 'wedding',
     fallback: createEmptyProject({ viewHint: VIEW_HINTS.WEDDING, title: 'Wedding plan' }),
     validate: isProject,
     migrate: migrateProjectModel,
   });
-  const eventStaffing = recoverDraft({
+  const eventStaffing = recoverPageDraft({
     storage: draftStorage,
     pageId: 'event-staffing',
     fallback: createMockDomainProject(),
@@ -293,6 +289,5 @@ export function createAppState(options = {}) {
   };
 
   Object.defineProperty(state, 'draftStorage', { value: draftStorage });
-  Object.defineProperty(state, 'draftsEnabled', { value: draftsEnabled });
   return state;
 }

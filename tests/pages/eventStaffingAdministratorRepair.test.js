@@ -9,11 +9,11 @@ import {
   getAdministratorOmittableRequirements,
   selectAllRepairCandidates,
   toggleRepairCandidate,
-} from '../../src/pages/eventStaffing/administratorRepair.js';
+} from '../../src/core/eventStaffing/administratorRepair.js';
 import { buildAdministratorRepairSolveOptions, getAdministratorRepairOmittedIds, getAdministratorRepairSelectedIds, getAdministratorRepairSelection, getVisibleAdministratorRepairDates, moveAdministratorRepairDate, renderAdministratorRepairPanel, renderStaffingScheduleView, updateAdministratorRepairOmissions, updateAdministratorRepairState } from '../../src/pages/eventStaffing/index.js';
 import { createAppState } from '../../src/app/state.js';
 import { renderEventStaffingPage } from '../../src/pages/eventStaffing/index.js';
-import { validateEventStaffingProject } from '../../src/pages/eventStaffing/validateEventStaffingProject.js';
+import { validateEventStaffingProject } from '../../src/core/eventStaffing/validateEventStaffingProject.js';
 
 function project() {
   return {

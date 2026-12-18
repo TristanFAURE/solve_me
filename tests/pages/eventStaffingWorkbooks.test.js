@@ -7,7 +7,7 @@ import {
   parseEventStaffingPreferenceWorkbook,
 } from '../../src/pages/eventStaffing/workbooks.js';
 import { neutralizeFormulaValue, validateWorkbookBounds, WorkbookSafetyError, WORKBOOK_LIMITS } from '../../src/workbooks/safety.js';
-import { getEffectiveAssignmentPreference, PREFERENCE_STATES } from '../../src/pages/eventStaffing/migration.js';
+import { getEffectiveAssignmentPreference, PREFERENCE_STATES } from '../../src/core/eventStaffing/migration.js';
 
 function project() {
   return {

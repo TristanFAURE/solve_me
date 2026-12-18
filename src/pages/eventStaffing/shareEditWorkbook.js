@@ -14,7 +14,7 @@ import {
   getSlotGroupPreferenceMap,
   normalizePreferenceState,
   PREFERENCE_STATES,
-} from './migration.js';
+} from '../../core/eventStaffing/migration.js';
 import { appendWorkbookLegend, EVENT_STAFFING_WORKBOOK_LEGEND } from '../../workbooks/legend.js';
 
 const DOMAIN = 'event-staffing';

@@ -1,5 +1,5 @@
 import { escapeHtml, formatGroupTypeList } from './utils.js';
-import { getPreferenceMap, PREFERENCE_STATES } from './migration.js';
+import { getPreferenceMap, PREFERENCE_STATES } from '../../core/eventStaffing/migration.js';
 import { renderFieldLabel } from '../../components/common/fieldHelp.js';
 
 function renderGroupTypeOptions(domainProject, selectedIds = [], inputName = 'groupTypeSelection') {
@@ -128,7 +128,7 @@ export function renderAssignmentList(assignments, domainProject, emptyText) {
   `;
 }
 
-export function renderSupportSections(domainProject, groupTypeLabelsById, editor = {}, options = {}) {
+export function renderSupportSections(domainProject, groupTypeLabelsById, editor = {}) {
   const perGroupMaxRows = Array.isArray(editor.draftPersonMaxAssignmentsPerGroupTypeRows)
     ? editor.draftPersonMaxAssignmentsPerGroupTypeRows
     : [];
@@ -198,9 +198,6 @@ export function renderSupportSections(domainProject, groupTypeLabelsById, editor
         </div>
         <span class="section-count-pill">${escapeHtml(String(domainProject.people.length))} people</span>
       </div>
-      ${options.peopleReadOnly ? '<p class="result-status-banner">Collaborative mode is active. People are loaded from encrypted repository responses and cannot be edited here.</p>' : ''}
-
-      <fieldset class="event-staffing-people-fieldset"${options.peopleReadOnly ? ' disabled' : ''}>
       <div class="event-staffing-people-layout top-gap">
         <section class="event-staffing-person-editor-card${isEditingPerson ? ' is-editing' : ''}">
           <form data-event-staffing-form="person-editor">
@@ -344,7 +341,6 @@ export function renderSupportSections(domainProject, groupTypeLabelsById, editor
       )}
         </section>
       </div>
-      </fieldset>
     </section>
 
     <section class="panel">

@@ -1,14 +1,14 @@
 import { normalizeProject } from '../core/normalize/normalizeProject.js';
 import { transformEventStaffingProject } from '../core/transform/eventStaffingProject.js';
 import { validateProject } from '../core/validate/validateProject.js';
-import { migrateEventStaffingProject } from '../pages/eventStaffing/migration.js';
-import { validateEventStaffingProject } from '../pages/eventStaffing/validateEventStaffingProject.js';
+import { migrateEventStaffingProject } from '../core/eventStaffing/migration.js';
+import { validateEventStaffingProject } from '../core/eventStaffing/validateEventStaffingProject.js';
 import { FirstSolverAdapter } from '../solver/adapters/firstSolverAdapter.js';
 import { validateSolveOptions } from '../solver/solveOptions.js';
 import {
   annotateAdministratorRepairResult, buildAdministratorRepairCandidates,
   createAdministratorRepairModel, getAdministratorOmittableRequirements, getAdministratorRepairDates,
-} from '../pages/eventStaffing/administratorRepair.js';
+} from '../core/eventStaffing/administratorRepair.js';
 
 const repairableCodes = new Set([
   'event-staffing-forced-forbidden-conflict', 'event-staffing-forced-unavailable-conflict',

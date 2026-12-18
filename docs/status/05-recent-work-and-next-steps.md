@@ -2,6 +2,10 @@
 
 ## Most recent completed work
 
+The token-based GitHub Event Staffing collaboration feature was removed from the product. Its dedicated specification, unit and browser tests, collaboration-only styles, and deployment path-ignore were removed. Shared and personalized Share & Edit workbooks, normal Event Staffing editing, and solver behavior remain separate and unchanged. The deployment workflow now runs on all pushes to `main` rather than excluding collaboration-data paths.
+
+Event Staffing migration, validation, and repair now live in `src/core/eventStaffing/`. The solver package copies only computation/API directories, and its consumer test rejects app/UI/workbook/storage files in the packed tarball. The existing encrypted `.event-staffing-collab/` data remains untouched. Current local verification passed 405 unit tests, the site build, and the package consumer build with browser execution skipped. The full package/browser suites could not launch because Playwright's Chromium executable is missing in this environment.
+
 The Event Staffing Playwright Worker assertion now follows the external facade: it expects `eventStaffingWorker`, which prepares the model and loads HiGHS, and verifies a successful WASM response. The old `solveHighsWorker` URL assertion was stale after the facade migration; the test still verifies the resulting schedule.
 
 The external API implementation adds Generic and Event Staffing preparation/solve facades with observable browser jobs, a dedicated staffing preparation Worker, temporary repair selection, and GUI integration. The scoped source package excludes the application and `xlsx`, carries the MIT license, and is checked through an independently installed Vite consumer. The tag Release workflow gates publication on unit, existing Playwright, and package-consumer browser tests, then publishes the tarball and SHA-256 checksum. Local verification passed 428 Vitest tests, the site build, and the packed consumer build; browser execution of the package remains unverified locally because Chromium lacks `libglib-2.0.so.0`. No public Release has been created.

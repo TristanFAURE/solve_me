@@ -6,7 +6,7 @@ import {
   getSlotDayKey,
   normalizePreferenceState,
   PREFERENCE_STATES,
-} from './migration.js';
+} from '../../core/eventStaffing/migration.js';
 import { escapeHtml } from './utils.js';
 import { renderFieldLabel } from '../../components/common/fieldHelp.js';
 

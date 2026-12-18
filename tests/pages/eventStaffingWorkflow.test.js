@@ -3,7 +3,7 @@ import { normalizeProject } from '../../src/core/normalize/normalizeProject.js';
 import { transformEventStaffingProject } from '../../src/core/transform/eventStaffingProject.js';
 import { validateProject } from '../../src/core/validate/validateProject.js';
 import { FirstSolverAdapter } from '../../src/solver/adapters/firstSolverAdapter.js';
-import { validateEventStaffingProject } from '../../src/pages/eventStaffing/validateEventStaffingProject.js';
+import { validateEventStaffingProject } from '../../src/core/eventStaffing/validateEventStaffingProject.js';
 import { createMockDomainProject } from '../../src/pages/eventStaffing/mockDomainProject.js';
 import { syncSelectedEventDrafts } from '../../src/pages/eventStaffing/eventBrowser.js';
 import {

@@ -18,7 +18,7 @@ After a proven `unsat` result or a solve attempt with only repairable domain con
 
 People may have an optional email, which must be unique case-insensitively when present.
 
-GitHub collaboration is an opt-in Event Staffing mode documented in `docs/12-feature-event-staffing-collaboration.md`. Collaborative people are repository-derived and read-only in the administrator editor; participant responses contribute day and day/group preferences through encrypted, revisioned files.
+The token-based GitHub collaboration mode has been removed. Stakeholders can still exchange shared or personalized Share & Edit workbooks; people and preferences remain editable through the normal Event Staffing workflow.
 
 ## Configuration and preference workbook contract
 

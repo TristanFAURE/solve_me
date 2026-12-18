@@ -17,7 +17,7 @@ import {
   renderStaffingScheduleView,
   runEventStaffingWorkflow,
 } from '../../src/pages/eventStaffing/index.js';
-import { validateEventStaffingProject } from '../../src/pages/eventStaffing/validateEventStaffingProject.js';
+import { validateEventStaffingProject } from '../../src/core/eventStaffing/validateEventStaffingProject.js';
 import { renderGenericPage } from '../../src/pages/generic/index.js';
 import { renderSchoolPage } from '../../src/pages/school/index.js';
 import { renderSchoolSolutionDisplay } from '../../src/pages/school/schoolSolutionDisplay.js';

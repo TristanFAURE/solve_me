@@ -1,7 +1,7 @@
 import { renderGenericPage } from '../pages/generic/index.js';
 import { renderWeddingPage } from '../pages/wedding/index.js';
 import { renderSchoolPage } from '../pages/school/index.js';
-import { renderEventStaffingRoute } from '../pages/eventStaffing/collaboration/collaborationRoute.js';
+import { renderEventStaffingPage } from '../pages/eventStaffing/index.js';
 
 function getRoute() {
   const hash = window.location.hash || '#/generic';
@@ -23,7 +23,7 @@ export function createRouter(state) {
     }
 
     if (route === '/event-staffing') {
-      renderEventStaffingRoute(root, state);
+      renderEventStaffingPage(root, state);
       return;
     }
 

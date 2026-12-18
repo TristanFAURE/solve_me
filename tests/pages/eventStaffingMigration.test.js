@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getEffectiveAssignmentPreference, migrateEventStaffingProject, moveSlotDayPreferences, PREFERENCE_STATES } from '../../src/pages/eventStaffing/migration.js';
+import { getEffectiveAssignmentPreference, migrateEventStaffingProject, moveSlotDayPreferences, PREFERENCE_STATES } from '../../src/core/eventStaffing/migration.js';
 import { movePreferenceMatrixDay, movePreferenceMatrixPerson, renderPreferenceMatrix, setDayAvailability, setDayGroupPreference, setSlotGroupPreference } from '../../src/pages/eventStaffing/preferenceMatrix.js';
-import { validateEventStaffingProject } from '../../src/pages/eventStaffing/validateEventStaffingProject.js';
+import { validateEventStaffingProject } from '../../src/core/eventStaffing/validateEventStaffingProject.js';
 import { transformEventStaffingProject } from '../../src/core/transform/eventStaffingProject.js';
 
 function legacyProject() {

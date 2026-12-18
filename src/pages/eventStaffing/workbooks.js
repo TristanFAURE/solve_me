@@ -11,8 +11,8 @@ import { applyWorksheetLayout } from '../../workbooks/layout.js';
 import { createEventStaffingDestinationId, transformEventStaffingProject } from '../../core/transform/eventStaffingProject.js';
 import { normalizeProject } from '../../core/normalize/normalizeProject.js';
 import { validateProject } from '../../core/validate/validateProject.js';
-import { getDayGroupPreferenceMap, getDayPreferenceMap, getEffectiveSlotPreference, getPreferenceMap, getSlotDayKey, getSlotGroupPreferenceMap, migrateEventStaffingProject, normalizePreferenceState, PREFERENCE_STATES } from './migration.js';
-import { validateEventStaffingProject } from './validateEventStaffingProject.js';
+import { getDayGroupPreferenceMap, getDayPreferenceMap, getEffectiveSlotPreference, getPreferenceMap, getSlotDayKey, getSlotGroupPreferenceMap, migrateEventStaffingProject, normalizePreferenceState, PREFERENCE_STATES } from '../../core/eventStaffing/migration.js';
+import { validateEventStaffingProject } from '../../core/eventStaffing/validateEventStaffingProject.js';
 import { appendWorkbookLegend, EVENT_STAFFING_WORKBOOK_LEGEND } from '../../workbooks/legend.js';
 
 const IDENTITY_HEADERS = new Set(['Person ID', 'Name', 'Email']);
