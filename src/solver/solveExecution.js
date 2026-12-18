@@ -9,12 +9,12 @@ export function isBrowserRuntime() {
   return typeof window !== 'undefined' && typeof document !== 'undefined';
 }
 
-export function startSolveExecution({ execution, model, options = {}, onResult, onChange, onProgressChange }) {
+export function startSolveExecution({ execution, model, options = {}, startJob, onResult, onChange, onProgressChange }) {
   execution.handle?.cancel();
   execution.progress = null;
   execution.elapsedMs = 0;
 
-  if (!isBrowserRuntime()) {
+  if (!isBrowserRuntime() && !startJob) {
     execution.status = 'solving';
     const result = runSolveService(model, options);
     execution.status = 'complete';
@@ -27,7 +27,7 @@ export function startSolveExecution({ execution, model, options = {}, onResult, 
   execution.status = 'solving';
   execution.timeLimitMs = browserOptions.timeLimitMs;
   execution.progress = {
-    phase: shouldUseHighs(model, browserOptions) ? 'loading-wasm' : 'searching',
+    phase: startJob ? 'validating' : (shouldUseHighs(model, browserOptions) ? 'loading-wasm' : 'searching'),
     elapsedMs: 0,
     exploredNodes: 0,
     prunedNodes: 0,
@@ -36,15 +36,15 @@ export function startSolveExecution({ execution, model, options = {}, onResult, 
   };
   const startedAt = Date.now();
   onChange?.();
-  const client = new SolveWorkerClient();
-  const handle = client.solve(model, browserOptions, {
-    onProgress(progress) {
-      execution.progress = progress;
-      execution.elapsedMs = Math.max(execution.elapsedMs, progress.elapsedMs ?? 0);
-      if (onProgressChange) onProgressChange();
-      else onChange?.();
-    },
-  });
+  const onProgress = (progress) => {
+    execution.progress = progress;
+    execution.elapsedMs = Math.max(execution.elapsedMs, progress.elapsedMs ?? 0);
+    if (onProgressChange) onProgressChange();
+    else onChange?.();
+  };
+  const handle = startJob
+    ? startJob(browserOptions, { onEvent(event) { if (event.type === 'progress') onProgress(event); } })
+    : new SolveWorkerClient().solve(model, browserOptions, { onProgress });
   execution.handle = handle;
   handle.promise.then((result) => {
     if (execution.handle?.requestId !== handle.requestId) return;

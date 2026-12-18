@@ -49,6 +49,8 @@ Also read this dedicated cross-cutting constraints document when the task touche
 - `docs/status/06-ranked-solutions-and-ui-plan.md`
   - read for the approved ranked-solution roadmap, shared workflow direction, Event Staffing slot semantics, and exact next implementation slice
 
+For the implemented external solver facade and Release packaging requirements, read `docs/13-external-solver-api.md` and the external API section of `docs/status/01-product-and-architecture.md`.
+
 ## Current project stage
 
 The app now has:
@@ -64,6 +66,8 @@ The app now has:
   - position mode
   - adjacency hard constraints
 - a HiGHS WASM MILP adapter for large supported repeated-assignment staffing models
+- Generic and Event Staffing external solver facades with observable, cancellable browser jobs and temporary staffing repair
+- a separate Vite-consumer module-source library built into `dist/lib`; no public Release tarball has been published yet
 - shared solution display components
 - GitHub Pages deployment already configured and working
 
@@ -71,6 +75,7 @@ The app now has:
 
 Current recommended next work:
 
+- run `npm run test:package` without `SKIP_PACKAGE_BROWSER` on a machine with Chromium libraries; only publish a version tag after the installed-package browser solve passes
 - run the committed Playwright suite in an environment with Chromium system libraries and complete manual desktop/mobile verification
 - validate target-scale HiGHS schedules and optimization quality on representative end-user computers
 - evaluate replacement or isolation options for the existing `xlsx` dependency, which has unresolved upstream advisories
@@ -89,6 +94,10 @@ Preserve these project rules:
 
 ## Latest update
 
+- implemented separate browser-observable Generic and Event Staffing facades, migrated the Event Staffing solve/repair UI, and added five facade regression tests (428 Vitest tests passing)
+- packaged only solver modules with the MIT license and the pinned HiGHS runtime; the separate Vite consumer build passes and emits module Workers plus a WASM asset
+- release tags now gate on unit, browser, and installed-package tests before publishing the checked artifact and checksum; local installed-package browser execution is blocked by missing Chromium system libraries, and no tag/Release has been published
+- documented the implemented Generic/Event Staffing external facades, `onEvent` lifecycle and temporary repair contract, and the Vite-consumer `dist/lib` package with a conditional pinned Release install URL; no public Release has been published, and local real-browser package verification is blocked by missing Chromium libraries
 - added a person-centric Event Staffing availability calendar with previous/next person controls, dates as columns, and whole-day/group rows, plus a collapsible selected-date overview with previous/next navigation and people filtering
 - added per-solution explanations for unmet soft preferences, target deviations, and workload spread while keeping hard constraints mandatory
 - added a transient administrator repair panel for proven unsatisfiable schedules; coverage and cooldowns remain hard while selected person constraints become penalized temporary exceptions
@@ -133,6 +142,7 @@ Then read only the relevant files from `docs/status/` based on the task:
 - wedding page/topology/seat-aware solving: `docs/status/04-wedding-page.md`
 - latest progress/next steps: `docs/status/05-recent-work-and-next-steps.md`
 - ranked solutions/shared UI/next implementation slice: `docs/status/06-ranked-solutions-and-ui-plan.md`
+- external Generic/Event Staffing facade, job events, and Release package: `docs/13-external-solver-api.md`
 
 Then read the concrete implementation and spec files directly related to the requested task.
 

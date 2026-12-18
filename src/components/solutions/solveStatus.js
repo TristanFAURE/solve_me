@@ -9,6 +9,8 @@ function getSolveStatusView(execution) {
     ? execution.timeLimitMs
     : null;
   const phaseLabels = {
+    validating: 'Validating staffing plan',
+    normalized: 'Preparing solver model',
     'starting-worker': 'Starting solver Worker',
     'loading-wasm': 'Loading WASM optimization engine',
     'building-model': 'Building optimization model',

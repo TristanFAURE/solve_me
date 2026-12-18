@@ -2,6 +2,10 @@
 
 ## Most recent completed work
 
+The external API implementation adds Generic and Event Staffing preparation/solve facades with observable browser jobs, a dedicated staffing preparation Worker, temporary repair selection, and GUI integration. The scoped source package excludes the application and `xlsx`, carries the MIT license, and is checked through an independently installed Vite consumer. The tag Release workflow gates publication on unit, existing Playwright, and package-consumer browser tests, then publishes the tarball and SHA-256 checksum. Local verification passed 428 Vitest tests, the site build, and the packed consumer build; browser execution of the package remains unverified locally because Chromium lacks `libglib-2.0.so.0`. No public Release has been created.
+
+Documentation-only update: aligned `docs/13-external-solver-api.md`, README, and status files with the implemented Generic and Event Staffing facades, observable jobs (`start`, `progress`, `incumbent`, `result`), cancellation, validation errors, and temporary repair. `dist/lib` is a separate minimal source-module package (`.` and `./event-staffing`, only `highs` dependency) for Vite consumers; `npm pack ./dist/lib` produces the Release asset. A pinned public Release URL is documented as an example, **not an available download**. No code, package, workflow, or test files were edited by this documentation update.
+
 The ranked-solutions and shared-workflow implementation milestone is complete:
 
 - standardized panel framing, responsive controls, navigation arrows, and accessible field tooltips across Generic, School, Wedding, and Event Staffing workflows
@@ -47,7 +51,7 @@ Final automated verification must include:
 - `git diff --check`
 - review for credentials, tokens, internal URLs, and database secrets
 
-Final unit verification passed 297 tests, including shared field-help rendering, in-place solve progress, whole-day/group availability precedence, administrator repair behavior, and a 94-assignment equity regression that produces workloads 31/31/32. The production build emitted separate JavaScript and HiGHS Workers plus the 3.53 MB WASM asset, and `git diff --check` passed. All 23 Playwright tests are discovered; GitHub Actions installs Chromium before running them and uses no report server.
+The earlier unit verification passed 297 tests, including shared field-help rendering, in-place solve progress, whole-day/group availability precedence, administrator repair behavior, and a 94-assignment equity regression that produces workloads 31/31/32. The production app build emitted separate JavaScript and HiGHS Workers plus the 3.53 MB WASM asset, and `git diff --check` passed at that time. These figures predate the external API/package changes and are not a claim of current test results. An independently installed Vite-consumer package test checks build output and emitted Worker/WASM assets; its real-browser smoke test cannot run in this container without Chromium system libraries. All 23 existing Playwright tests are discovered; GitHub Actions installs Chromium before running them and uses no report server.
 
 ## Event Staffing scale result
 
@@ -72,6 +76,8 @@ HiGHS can overrun its native time limit during long presolve/native sections. Br
 
 ## Recommended next steps
 
+External API follow-up: run the installed-package real-browser smoke test with Chromium libraries, verify an actual Release tarball and checksum after publication, and only then advertise the pinned install URL as available. The facade and event/repair contracts are implemented, not proposed.
+
 1. Run `npm run test:e2e` in an environment with Chromium system libraries, then manually verify the four workflows on desktop and mobile.
 2. Validate HiGHS schedule quality and memory use on representative end-user computers; tune timeout and objective settings from those measurements.
 3. Review alternatives to `xlsx`, which has unresolved upstream advisories; current upload, ZIP expansion, workbook-shape, and cell limits reduce but do not eliminate parser risk.
@@ -89,3 +95,4 @@ HiGHS can overrun its native time limit during long presolve/native sections. Br
 - generated wedding shapes share perimeter-ring adjacency semantics
 - the production bundle emits a large-chunk warning
 - `xlsx` has unresolved upstream security advisories and no available npm audit fix
+- the external package requires a Vite consumer to bundle its module Workers and WASM; local Chromium-dependent package smoke verification is still blocked, and no public Release tarball is available yet

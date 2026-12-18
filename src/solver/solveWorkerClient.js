@@ -85,7 +85,7 @@ export class SolveWorkerClient {
           ...message.progress,
           bestSolution: betterSolution(active.latestProgress?.bestSolution, message.progress.bestSolution),
         };
-        onProgress?.(message.progress);
+        try { onProgress?.(active.latestProgress); } catch { /* Progress observers cannot interrupt a solve. */ }
       } else if (message.type === SOLVE_MESSAGE_TYPES.RESULT) {
         finish(message.result);
       } else if (message.type === SOLVE_MESSAGE_TYPES.ERROR) {

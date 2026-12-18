@@ -11,9 +11,8 @@ import { renderSupportSections } from './summarySections.js';
 import { createEventId, escapeHtml, normalizeEventOrderIndexes, slugifyLabel } from './utils.js';
 import { validateEventStaffingProject } from './validateEventStaffingProject.js';
 import { renderValidationPanel } from '../../components/solutions/validationPanel.js';
-import { transformEventStaffingProject } from '../../core/transform/eventStaffingProject.js';
-import { normalizeProject } from '../../core/normalize/normalizeProject.js';
-import { validateProject } from '../../core/validate/validateProject.js';
+import { prepareStaffingPlan, hasOnlyRepairableValidationErrors } from '../../api/eventStaffingCore.js';
+import { solveStaffingPlan, solveStaffingRepair } from '../../api/eventStaffing.js';
 import { FirstSolverAdapter } from '../../solver/adapters/firstSolverAdapter.js';
 import { renderSearchHints, renderSolutionPanel } from '../../components/solutions/solutionPanel.js';
 import { renderSolveStatus, updateSolveStatus } from '../../components/solutions/solveStatus.js';
@@ -38,20 +37,6 @@ import {
   previewEventStaffingWorkbookFile,
 } from './workbooks.js';
 
-const REPAIRABLE_VALIDATION_CODES = new Set([
-  'event-staffing-forced-forbidden-conflict',
-  'event-staffing-forced-unavailable-conflict',
-  'event-staffing-insufficient-slot-coverage',
-  'event-staffing-insufficient-group-coverage',
-  'event-staffing-insufficient-simultaneous-coverage',
-  'event-staffing-insufficient-cooldown-coverage',
-]);
-
-function hasOnlyRepairableValidationErrors(validation) {
-  return (validation?.errors?.length ?? 0) > 0
-    && validation.errors.every((issue) => REPAIRABLE_VALIDATION_CODES.has(issue.code));
-}
-
 function hasEventStaffingWork(domainProject) {
   const collections = [
     'events',
@@ -69,9 +54,7 @@ function hasEventStaffingWork(domainProject) {
     || Boolean(title && title !== 'Event staffing planner');
 }
 import {
-  annotateAdministratorRepairResult,
   buildAdministratorRepairCandidates,
-  createAdministratorRepairModel,
   getAdministratorRepairDates,
   getAdministratorOmittableRequirements,
   selectAllRepairCandidates,
@@ -90,35 +73,7 @@ function getEventLookup(domainProject) {
   return new Map(domainProject.events.map((event) => [event.id, event]));
 }
 
-function workloadDifference(solution, people) {
-  const counts = new Map(people.map((person) => [person.id, 0]));
-  (solution?.assignments ?? []).forEach((assignment) => {
-    const itemId = assignment.itemRef?.id;
-    if (counts.has(itemId)) counts.set(itemId, counts.get(itemId) + 1);
-  });
-  const values = [...counts.values()];
-  let difference = 0;
-  for (let left = 0; left < values.length; left += 1) {
-    for (let right = left + 1; right < values.length; right += 1) {
-      difference += Math.abs(values[left] - values[right]);
-    }
-  }
-  return difference;
-}
-
-export function rankStaffingSolutionsByEquity(domainProject, solverResult) {
-  if (!Array.isArray(solverResult?.solutions) || solverResult.solutions.length < 2) return solverResult;
-  return {
-    ...solverResult,
-    canonicalRankingComplete: false,
-    solutionSelection: 'equity-first',
-    solutions: [...solverResult.solutions].sort((left, right) => (
-      workloadDifference(left, domainProject.people) - workloadDifference(right, domainProject.people)
-      || (right.score ?? Number.NEGATIVE_INFINITY) - (left.score ?? Number.NEGATIVE_INFINITY)
-      || String(left.fingerprint ?? '').localeCompare(String(right.fingerprint ?? ''))
-    )),
-  };
-}
+export { rankStaffingSolutionsByEquity } from '../../api/eventStaffingCore.js';
 
 export function buildAdministratorRepairSolveOptions(solveOptions, people, { feasibilityFirst = false } = {}) {
   if (feasibilityFirst) {
@@ -1436,22 +1391,9 @@ export function generateEventsFromDateRange(domainProject, editor) {
 }
 
 export function runEventStaffingWorkflow(domainProject, capabilities = null) {
-  const domainValidation = validateEventStaffingProject(domainProject);
+  const prepared = prepareStaffingPlan(domainProject, {}, { allowRepair: true, capabilities });
+  const { domainValidation, transformedProject = null, normalizedProject = null, genericValidation = null } = prepared;
   const canPrepareRepair = hasOnlyRepairableValidationErrors(domainValidation);
-  if (!domainValidation.valid && !canPrepareRepair) {
-    return {
-      domainValidation,
-      transformedProject: null,
-      normalizedProject: null,
-      genericValidation: null,
-      solverResult: null,
-      message: 'Fix the staffing-domain validation errors before transforming or solving.',
-    };
-  }
-
-  const transformedProject = transformEventStaffingProject(domainProject);
-  const normalizedProject = normalizeProject(transformedProject);
-  const genericValidation = validateProject(normalizedProject, capabilities);
 
   return {
     domainValidation,
@@ -1459,9 +1401,11 @@ export function runEventStaffingWorkflow(domainProject, capabilities = null) {
     normalizedProject,
     genericValidation,
     solverResult: null,
-    message: canPrepareRepair
+    message: !domainValidation.valid && !canPrepareRepair
+      ? 'Fix the staffing-domain validation errors before transforming or solving.'
+      : canPrepareRepair
       ? 'The staffing project has repairable hard-constraint conflicts. Review temporary administrator repair options.'
-      : genericValidation.valid
+      : genericValidation?.valid
       ? 'The staffing project is valid and ready to solve.'
       : 'The staffing project transformed successfully but failed generic validation.',
   };
@@ -2284,37 +2228,41 @@ function bindInteractions(root, state) {
   const solveDomainProjectButton = root.querySelector('[data-event-staffing-action="solve-domain-project"]');
   if (solveDomainProjectButton) {
     solveDomainProjectButton.addEventListener('click', () => {
-      const adapter = new FirstSolverAdapter();
-      const workflow = runEventStaffingWorkflow(domainProject, adapter.getCapabilities());
-      state.eventStaffingPage.lastValidation = workflow.domainValidation;
-      state.eventStaffingPage.lastTransformedProject = workflow.transformedProject;
-      state.eventStaffingPage.lastNormalizedProject = workflow.normalizedProject;
-      state.eventStaffingPage.lastGenericValidation = workflow.genericValidation;
-      state.eventStaffingPage.validationPanelExpanded = !workflow.domainValidation.valid;
-
-      if (!workflow.genericValidation?.valid || !workflow.normalizedProject) {
-        state.eventStaffingPage.lastSolverResult = null;
-        state.eventStaffingPage.message = workflow.message;
-        rerender();
-        return;
-      }
-
+      state.eventStaffingPage.lastTransformedProject = null;
+      state.eventStaffingPage.lastNormalizedProject = null;
+      state.eventStaffingPage.lastGenericValidation = null;
+      state.eventStaffingPage.lastValidation = null;
+      state.eventStaffingPage.lastSolverResult = null;
       state.eventStaffingPage.activeSolutionIndex = 0;
       editor.administratorRepair = { dateKey: '', selectedCandidateIds: [], selectedCandidateIdsByDate: {}, omittedDestinationIdsByDate: {} };
       startSolveExecution({
         execution: state.eventStaffingPage.solveExecution,
-        model: workflow.normalizedProject,
+        model: null,
+        startJob: (options, observer) => solveStaffingPlan(domainProject, options, observer),
         options: {
           ...state.eventStaffingPage.solveOptions,
           equityEligibleItemIds: domainProject.people.map((person) => person.id),
         },
         onResult(solverResult) {
-          solverResult = rankStaffingSolutionsByEquity(domainProject, solverResult);
+          if (solverResult.validation) {
+            state.eventStaffingPage.lastValidation = solverResult.validation.domainValidation ?? solverResult.validation;
+            state.eventStaffingPage.lastGenericValidation = solverResult.validation.genericValidation ?? null;
+          }
+          if (solverResult.status === 'unsat' || hasOnlyRepairableValidationErrors(state.eventStaffingPage.lastValidation)) {
+            const prepared = prepareStaffingPlan(domainProject, state.eventStaffingPage.solveOptions, { allowRepair: true });
+            state.eventStaffingPage.lastTransformedProject = prepared.transformedProject ?? null;
+            state.eventStaffingPage.lastNormalizedProject = prepared.normalizedProject ?? null;
+            state.eventStaffingPage.lastGenericValidation = prepared.genericValidation ?? null;
+          }
           state.eventStaffingPage.lastSolverResult = solverResult;
-          state.eventStaffingPage.message = solverResult.status === 'solved'
-            ? `Solved staffing plan with ${solverResult.solutions.length} solution(s).`
-            : 'The staffing solve stopped without a complete result.';
-          state.eventStaffingPage.activeWorkflowTab = 'results';
+          state.eventStaffingPage.message = solverResult.status === 'validation-error'
+            ? 'Fix the validation errors before solving.'
+            : solverResult.status === 'solved'
+              ? `Solved staffing plan with ${solverResult.solutions.length} solution(s).`
+              : 'The staffing solve stopped without a complete result.';
+          state.eventStaffingPage.validationPanelExpanded = solverResult.status === 'validation-error';
+          state.eventStaffingPage.activeWorkflowTab = solverResult.status === 'validation-error'
+            && !hasOnlyRepairableValidationErrors(state.eventStaffingPage.lastValidation) ? 'review' : 'results';
         },
         onProgressChange: () => updateSolveStatus(root, state.eventStaffingPage.solveExecution),
         onChange: rerender,
@@ -2449,7 +2397,7 @@ function bindInteractions(root, state) {
         currentRepairDates,
         { ...editor.administratorRepair, validationErrors: state.eventStaffingPage.lastValidation?.errors ?? [] },
       );
-      const { candidates, selectedIds } = repairSelection;
+      const { selectedIds } = repairSelection;
       const omittedRequirements = currentRepairDates.flatMap(({ dateKey }) => {
         const omitted = new Set(getAdministratorRepairOmittedIds(editor.administratorRepair, dateKey));
         return getAdministratorOmittableRequirements(
@@ -2459,37 +2407,21 @@ function bindInteractions(root, state) {
         ).filter(({ id }) => omitted.has(id));
       });
       if (selectedIds.length === 0 && omittedRequirements.length === 0) return;
-      const selectedDateKeys = currentRepairDates
-        .filter(({ dateKey }) => getAdministratorRepairSelectedIds(editor.administratorRepair, dateKey).length > 0)
-        .map(({ dateKey }) => dateKey);
-      omittedRequirements.forEach(({ dateKey }) => {
-        if (!selectedDateKeys.includes(dateKey)) selectedDateKeys.push(dateKey);
-      });
-      const repairModel = createAdministratorRepairModel(
-        state.eventStaffingPage.lastNormalizedProject,
-        candidates,
-        selectedIds,
-        undefined,
-        omittedRequirements.map(({ destinationId }) => destinationId),
-      );
       state.eventStaffingPage.activeSolutionIndex = 0;
       startSolveExecution({
         execution: state.eventStaffingPage.solveExecution,
-        model: repairModel,
+        model: state.eventStaffingPage.lastNormalizedProject,
+        startJob: (options, observer) => solveStaffingRepair(domainProject, {
+          selectedCandidateIds: selectedIds,
+          omittedDestinationIds: omittedRequirements.map(({ destinationId }) => destinationId),
+          previousResult: state.eventStaffingPage.lastSolverResult,
+        }, options, observer),
         options: buildAdministratorRepairSolveOptions(
           state.eventStaffingPage.solveOptions,
           domainProject.people,
           { feasibilityFirst: omittedRequirements.length > 0 },
         ),
         onResult(solverResult) {
-          solverResult = annotateAdministratorRepairResult(
-            solverResult,
-            candidates,
-            selectedIds,
-            selectedDateKeys,
-            omittedRequirements,
-          );
-          solverResult = rankStaffingSolutionsByEquity(domainProject, solverResult);
           state.eventStaffingPage.lastSolverResult = solverResult;
           state.eventStaffingPage.message = solverResult.solutions?.length
             ? `The repaired model returned ${solverResult.solutions.length} solution(s). Original project rules remain unchanged.`

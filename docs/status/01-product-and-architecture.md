@@ -104,6 +104,7 @@ High-level `/src` structure:
 
 - `/app`: bootstrap, routing, top-level state
 - `/pages`: generic, wedding, school
+- `/api`: external Generic and Event Staffing facades, job events, staffing preparation and Worker
 - `/components`: reusable UI parts
 - `/core/model`: normalized generic model only
 - `/core/normalize`: preprocessing and solver-ready derivation
@@ -119,6 +120,12 @@ Important decisions:
 - validation and normalization remain separate stages
 - solver implementations stay behind `/solver/adapters`
 - shared solution rendering should stay reusable across pages
+
+## External solver API
+
+`src/api/generic.js` and `src/api/eventStaffing.js` implement `prepareGenericProject`, `solveGenericProject`, `prepareStaffingPlan`, `solveStaffingPlan`, `getStaffingRepairOptions`, and `solveStaffingRepair`. Each solve returns `{ requestId, promise, cancel }` and reports `start`, `progress`, `incumbent`, and terminal `result` via `onEvent`. Invalid projects resolve as `validation-error`; staffing repair selects temporary exceptions or exact requirement omissions without modifying the authored project. Browser solves use module Workers, while non-Worker fallback is synchronous JavaScript and cannot cancel. The adapter API remains shared and generic.
+
+`npm run build:lib` writes a separate minimal module-source package to `dist/lib` with `.` and `./event-staffing` exports and only the `highs` runtime dependency. It requires a Vite consumer to build Worker/WASM assets. `npm pack ./dist/lib` creates the package tarball; Release automation is configured but **no public Release is published yet**. Browser smoke testing of the installed package is blocked locally by missing Chromium system libraries. Full contract and installation details: `docs/13-external-solver-api.md`.
 
 ## Solver baseline
 

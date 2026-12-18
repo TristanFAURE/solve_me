@@ -1,11 +1,14 @@
 {
   "name": "constraint-management",
-  "private": true,
   "version": "0.1.0",
   "type": "module",
+  "private": true,
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:lib": "node scripts/buildSolverPackage.js",
+    "pack:lib": "npm run build:lib && npm pack ./dist/lib",
+    "test:package": "npm run build:lib && node --test tests/package/installedArtifact.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
